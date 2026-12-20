@@ -416,6 +416,8 @@ jobs:
           gitleaks --version
       - name: Generate allowlist for deterministic test keys
         run: python3 .github/scripts/secret_scan_allowlist.py
+      - name: Verify gitleaks allowlist detects seeds and allows public addresses
+        run: python3 -m unittest discover -v -s .github/scripts -p 'test_secret_scan_allowlist.py'
       - name: Run gitleaks full history scan
         id: gitleaks
         run: |

@@ -30,6 +30,7 @@ gitleaks' full default ruleset.
 """
 
 LABELS = [f"soroauth-vector-signer-{n}" for n in range(1, 11)]
+GITLEAKS_VERSION = "v8.30.1"
 
 # ci-deploy.yml sends "Authorization: Bearer ci-token" to the service it just
 # started on 127.0.0.1, to exercise the auth and rate-limit paths in the
