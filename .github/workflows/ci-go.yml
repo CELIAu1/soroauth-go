@@ -41,6 +41,14 @@ jobs:
         with:
           go-version-file: go.mod
           check-latest: true
+      - name: record the exact Go toolchain
+        id: go-toolchain
+        run: echo "version=$(awk '/^toolchain /{print $2}' go.mod)" >> "$GITHUB_OUTPUT"
+      - name: cache the Go build for this toolchain and module graph
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: soroauth-go-build-${{ runner.os }}-${{ steps.go-toolchain.outputs.version }}-${{ hashFiles('go.mod', 'go.sum') }}
       - name: record tool versions
         run: bash .github/scripts/record-tool-versions.sh go .
       # Per-package floors from testdata/coverage/floors.json, not one global

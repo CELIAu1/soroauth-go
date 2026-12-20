@@ -47,6 +47,16 @@ jobs:
         with:
           go-version-file: go.mod
           check-latest: true
+      - name: record the exact Go toolchain
+        id: go-toolchain
+        run: echo "version=$(awk '/^toolchain /{print $2}' go.mod)" >> "$GITHUB_OUTPUT"
+      - name: cache the Go build for this toolchain and module graph
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: soroauth-go-build-${{ runner.os }}-${{ steps.go-toolchain.outputs.version }}-${{ hashFiles('go.mod', 'go.sum') }}
+          # Deliberately no restore-keys: a toolchain or module-graph mismatch
+          # is a cache miss, never a compatible fallback.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
@@ -114,6 +124,13 @@ jobs:
         run: go test -race -v -run TestAuthorizeEntryExpirationProperty ./...
       - name: test doc examples
         run: go test ./...
+      - name: verify CI policy and cache keys
+        run: |
+          python3 -m unittest discover -v -s .github/scripts \
+            -p 'test_branch_protection_drift.py'
+          python3 -m unittest discover -v -s .github/scripts \
+            -p 'test_go_cache_key.py'
+          make branch-policy-check
       - name: test all
         run: go test -race ./...
       # The parity regression test lives in the e2e package, so the tag hides it
