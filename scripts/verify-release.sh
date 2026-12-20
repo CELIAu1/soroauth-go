@@ -402,6 +402,17 @@ tamper_demo() {
   else
     die "gh attestation verify VERIFIED the tampered copy of $name: the provenance gate does not bite"
   fi
+  # A forged or unrelated predicate type must also fail: it is not enough to
+  # prove that some attestation exists. The original subjects carry only
+  # build-provenance and SPDX predicate statements.
+  if must_reject gh attestation verify "$bin" \
+    --repo "$repo" \
+    --signer-workflow "$signer_workflow" \
+    --predicate-type "https://soroauth.invalid/forged-provenance"; then
+    echo "  OK: a forged provenance predicate type was rejected"
+  else
+    die "gh attestation verify accepted a forged provenance predicate type for $name"
+  fi
 }
 
 main() {

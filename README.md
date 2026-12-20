@@ -185,6 +185,12 @@ both checks to reject the copy, so a green run means the gate bites:
 scripts/verify-release.sh --tag "$tag" --tamper-demo
 ```
 
+The tamper demonstration also asks GitHub to verify an unrelated forged
+provenance predicate type and requires that request to be rejected. This does
+not prove the source is correct or that the release was audited; it proves the
+workflow identity and subject bytes are bound to the signed evidence, and that
+tampered subjects or non-matching predicate statements do not verify.
+
 ### Verifying the container image
 
 ```sh

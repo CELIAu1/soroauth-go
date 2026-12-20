@@ -71,3 +71,24 @@ Signing uses Sigstore
 
 No private signing key is stored in this repository or in any secret. The Rekor
 log entry is public and can be inspected independently.
+
+## Provenance attestations
+
+In addition to the SBOM signature, each released binary and the container image
+have GitHub Actions build-provenance attestations. The release workflow signs
+these attestations with a short-lived OIDC identity and stores them in GitHub's
+attestation service. Consumers can verify both the subject bytes and the
+workflow identity:
+
+```sh
+gh attestation verify soroauth-linux-amd64 \
+  --repo soroauth/soroauth-go \
+  --signer-workflow soroauth/soroauth-go/.github/workflows/release.yml
+```
+
+`scripts/verify-release.sh` combines provenance verification with checksum,
+Sigstore, SBOM, and image verification. With `--tamper-demo`, it proves a
+modified binary and a forged/unrelated provenance predicate are rejected.
+The script does not claim that provenance proves the source is correct or that
+the release was audited; it proves which signed GitHub Actions workflow and
+subject-digest produced the attested artifact.
