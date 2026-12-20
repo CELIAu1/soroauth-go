@@ -44,7 +44,7 @@ FUZZTIME ?= 30s
 SOAKTIME ?= 2m
 
 # Internal targets: help check-index
-.PHONY: all help check-index ci-local ci-local-check fmt vet test coverage fuzz soak mutation build server man site md-check md-format vectors vectors-check reproducible-check demo-check diagrams diagrams-check e2e clean parity parity-rust host-probe differential wasm wasm-check wasi-check wasm-budget ts-test jvm-test jvm-native rust-test grpc-test grpc-check freighter-check openapi-test openapi-check action-test audit changelog-check
+.PHONY: all help check-index branch-policy-check ci-local ci-local-check fmt vet test coverage fuzz soak mutation build server man site md-check md-format vectors vectors-check reproducible-check demo-check diagrams diagrams-check e2e clean parity parity-rust host-probe differential wasm wasm-check wasi-check wasm-budget ts-test jvm-test jvm-native rust-test grpc-test grpc-check freighter-check openapi-test openapi-check action-test audit changelog-check
 
 define CI_CHECK_INDEX
 Required: ci / vet and test
@@ -119,6 +119,7 @@ help:
 	@echo "  make changelog-check  fail if a feat/fix commit has no matching Unreleased entry"
 	@echo "  make ci-local      run everything CI runs, in CI's order (skips are listed with their reason; CI_LOCAL_FLAGS=-strict fails on them)"
 	@echo "  make ci-local-check  fail if a workflow job or step is not classified in scripts/cilocal/manifest.json"
+	@echo "  make branch-policy-check  verify the required-check index against .github/branch-protection.json"
 	@echo "  make coverage      measure coverage and enforce the per-package floors"
 	@echo "  make fuzz          run every fuzz target for \$$(FUZZTIME) each (default 30s)"
 	@echo "  make soak          soak the batch signing path for \$$(SOAKTIME) (default 2m, race detector on)"
@@ -161,6 +162,13 @@ help:
 check-index:
 	@$(info $(CI_CHECK_INDEX))
 	@:
+
+# The required-check names and ruleset settings come from this one committed
+# policy; verify the Makefile index against it before changing the ruleset.
+branch-policy-check:
+	@MAKEFILE_ONLY=1 \
+		MAKEFILE_PATH=Makefile \
+		python3 .github/scripts/branch_protection_drift.py >/tmp/branch-policy-check.out || { cat /tmp/branch-policy-check.out; exit 1; }
 
 # gofmt -l prints the files that need formatting; this target turns that output
 # into a failure, which is what CI's gofmt step does.

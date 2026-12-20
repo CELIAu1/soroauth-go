@@ -1,18 +1,11 @@
 name: Branch Protection Drift Detection
 
 on:
-  # pull_request and push are disabled: the drift check reads branch
-  # protection through the API, which GITHUB_TOKEN cannot do -- it needs a
-  # PAT with admin:read. Until that secret exists the job cannot pass, and
-  # gating every pull request on it would block the repository.
+  pull_request:
+  workflow_dispatch:
   schedule:
     # Run daily at 02:00 UTC
     - cron: '0 2 * * *'
-  # pull_request:
-  # types: [opened, synchronize, reopened, ready_for_review]
-  # branches: [main]
-  # push:
-  # branches: [main]
 
 permissions:
   # `branches: write` was here and is not a valid Actions permission scope,
@@ -34,9 +27,12 @@ jobs:
       - name: Read live branch protection from GitHub API
         id: live
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          protection=$(gh api repos/${{ github.repository }}/branches/main/protection --jq '.')
+          set -euo pipefail
+          if ! protection=$(gh api "repos/${GITHUB_REPOSITORY}/rules/branches/main" 2>/tmp/rules-api-error); then
+            protection=$(gh api "repos/${GITHUB_REPOSITORY}/branches/main/protection")
+          fi
           echo "live_protection_json=$protection" >> $GITHUB_OUTPUT
 
       - name: Read committed branch protection
@@ -47,6 +43,10 @@ jobs:
 
       - name: Compare live vs committed configuration
         id: compare
+        env:
+          LIVE_PROTECTION_JSON: ${{ steps.live.outputs.live_protection_json }}
+          COMMITTED_PROTECTION_JSON: ${{ steps.committed.outputs.committed_protection_json }}
+          DRIFT_REPORT: ${{ github.workspace }}/.github/drift-report.md
         run: python3 .github/scripts/branch_protection_drift.py
 
       - name: Fail if drift detected
